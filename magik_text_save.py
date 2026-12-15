@@ -77,10 +77,9 @@ class FastTokens:
             text = text.replace('[time]', self.tokens['[time]'])
 
         if '[time(' in text:
-            import time as time_mod
             def _repl(m):
                 fmt = m.group(1)
-                return time_mod.strftime(fmt, time_mod.localtime())
+                return time.strftime(fmt, time.localtime())
             text = re.sub(r'\[time\((.*?)\)\]', _repl, text)
 
         if '[hostname]' in text:
@@ -114,12 +113,12 @@ class Magik_Text_Save(io.ComfyNode):
                 io.String.Input("text", default="", multiline=True),
                 io.String.Input("output_path", default='[time(%Y-%m-%d)]'),
                 io.String.Input("filename", default="ComfyUI"),
-                io.Combo.Input("extension", options=['txt', 'json', 'none']),
+                io.Combo.Input("extension", options=['txt', 'json', 'none'], default="txt"),
                 io.Boolean.Input("overwrite", default=False),
             ],
             outputs=[
                 io.String.Output("text", display_name="text"),
-                io.String.Output("files", display_name="files"),
+                io.String.Output("file", display_name="file"),
             ],
         )
 

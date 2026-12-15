@@ -22,7 +22,7 @@ With the default widgets, a run writes to `ComfyUI/output/<YYYY-MM-DD>/ComfyUI.t
   `name_1`, `name_2`, ... before the extension.
 - Tokens (in filename and path): `[time]` (unix epoch), `[time(STRFTIME)]`
   (e.g. `[time(%Y-%m-%d)]`), `[hostname]`, `[user]`.
-- Outputs: **text** (pass-through) and **files** (full saved path; empty string if the
+- Outputs: **text** (pass-through) and **file** (full saved path; empty string if the
   save failed). Directory-creation or write errors are logged to the console instead
   of crashing the queue, and the node still outputs its text.
 - The node shows a text preview on the canvas via the built-in backend `PreviewText`
