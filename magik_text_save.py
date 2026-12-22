@@ -9,6 +9,10 @@ import re
 import time
 from typing import Optional
 
+try:
+    import folder_paths
+except ImportError:  # ComfyUI always provides folder_paths; the guard keeps
+    folder_paths = None  # the module importable outside a ComfyUI checkout.
 from comfy_api.latest import io, ui
 
 
@@ -17,8 +21,15 @@ from comfy_api.latest import io, ui
 # ============================================================================
 
 ALLOWED_EXT = ('.txt', '.json')
-DEFAULT_OUTPUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "output")
-DEFAULT_OUTPUT_DIR = os.path.normpath(DEFAULT_OUTPUT_DIR)
+
+
+def get_default_output_dir() -> str:
+    """ComfyUI's configured output directory; honors --output-directory."""
+    if folder_paths is not None:
+        return os.path.normpath(folder_paths.get_output_directory())
+    # Fallback outside ComfyUI: the legacy pack-relative output directory.
+    fallback = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "output")
+    return os.path.normpath(fallback)
 
 
 # ============================================================================
@@ -77,10 +88,9 @@ class FastTokens:
             text = text.replace('[time]', self.tokens['[time]'])
 
         if '[time(' in text:
-            import time as time_mod
             def _repl(m):
                 fmt = m.group(1)
-                return time_mod.strftime(fmt, time_mod.localtime())
+                return time.strftime(fmt, time.localtime())
             text = re.sub(r'\[time\((.*?)\)\]', _repl, text)
 
         if '[hostname]' in text:
@@ -114,12 +124,12 @@ class Magik_Text_Save(io.ComfyNode):
                 io.String.Input("text", default="", multiline=True),
                 io.String.Input("output_path", default='[time(%Y-%m-%d)]'),
                 io.String.Input("filename", default="ComfyUI"),
-                io.Combo.Input("extension", options=['txt', 'json', 'none']),
+                io.Combo.Input("extension", options=['txt', 'json', 'none'], default="txt"),
                 io.Boolean.Input("overwrite", default=False),
             ],
             outputs=[
                 io.String.Output("text", display_name="text"),
-                io.String.Output("files", display_name="files"),
+                io.String.Output("file", display_name="file"),
             ],
         )
 
@@ -129,12 +139,13 @@ class Magik_Text_Save(io.ComfyNode):
         tokens = FastTokens()
         filename = tokens.parse(filename)
 
+        default_output = get_default_output_dir()
         if not output_path or output_path in ('none', '.', ''):
-            output_path = DEFAULT_OUTPUT_DIR
+            output_path = default_output
         else:
             output_path = tokens.parse(output_path)
             if not os.path.isabs(output_path):
-                output_path = os.path.join(DEFAULT_OUTPUT_DIR, output_path)
+                output_path = os.path.join(default_output, output_path)
 
         output_path = os.path.normpath(output_path)
 
